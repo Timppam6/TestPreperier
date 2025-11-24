@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Question Generator</title>
+    <!-- Import Fredoka Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- MathJax for rendering LaTeX -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎓 Let's Brain-Bend! 🧠✨</h1>
+        <p>Pick a test and get ready to flex those brain muscles! 💪</p>
+
+        <form id="questionForm">
+            <label for="testType">Choose Your Challenge:</label>
+            <select id="testType" name="testType" required>
+                <option value="">-- Pick a test --</option>
+                <option value="SAT">SAT 📚</option>
+                <option value="GED">GED 📝</option>
+            </select>
+
+            <div id="subcategoryDiv" class="hidden">
+                <label for="subcategory">Choose the Section:</label>
+                <select id="subcategory" name="subcategory">
+                    <option value="">-- Pick a section --</option>
+                    <option value="Reading and Writing">Reading and Writing 📚✍️</option>
+                    <option value="Math">Math ➗</option>
+                </select>
+            </div>
+
+            <button type="submit" id="generateBtn">🚀 Unleash the Questions!</button>
+        </form>
+
+        <!-- Modal for Quiz Question -->
+        <div id="quizModal" class="modal hidden">
+            <div class="modal-content">
+                <button id="closeBtn" class="close-btn" onclick="document.getElementById('quizModal').classList.add('hidden');">×</button>
+                <h3>🎯 Quiz Time! 🎯</h3>
+                <div id="quizContent">
+                    <!-- Quiz content will be inserted here -->
+                </div>
+                <button id="nextQuestionBtn">Next Question 🔥</button>
+            </div>
+
+        <div id="errorMessage" class="hidden">
+            Oops! Something went wrong. Please try again later.
+        </div>
+    </div>
+
+    <style>
+        /* CSS Variables for Light Mode */
+        :root {
+            --bg-body: #FEFEFE;
+            --bg-container: #FFFFFF;
+            --text-color: #34495E;
+            --heading-color: #1ABC9C;
+            --output-bg: #ECF0F1;
+            --option-bg: #FFFFFF;
+            --shadow: rgba(0, 0, 0, 0.1);
+            --error-color: #E74C3C;
+        }
+
+        /* Dark Mode Variables (now default) */
+        body, .dark-mode {
+            --bg-body: #1E1E2F;
+            --bg-container: #1B2431;
+            --text-color: #ECF0F1;
+            --heading-color: #1ABC9C;
+            --output-bg: #233044;
+            --option-bg: #171E2A;
+            --shadow: rgba(0, 0, 0, 0.4);
+            --error-color: #E74C3C;
+        }
+
+        body, .dark-mode {
+            background-color: var(--bg-body);
+            background-image: linear-gradient(45deg, var(--bg-body), rgba(26, 188, 156, 0.1), rgba(85, 239, 196, 0.05), var(--bg-container), rgba(26, 188, 156, 0.1), var(--bg-body));
+            background-size: 200%;
+            animation: flow 15s ease-in-out infinite;
+        }
+
+        /* Global Styles */
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Main Container */
+        .container {
+            background-color: var(--bg-container);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px var(--shadow);
+            max-width: 650px;
+            width: 100%;
+            padding: 40px;
+            text-align: center;
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        h1 {
+            color: var(--heading-color);
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            transition: transform 0.2s ease;
+        }
+
+        h1:hover {
+            transform: scale(1.05);
+        }
+
+        p {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        h2 {
+            color: var(--heading-color);
+            font-size: 1.8em;
+        }
+
+        /* Dark Mode Toggle */
+        #darkModeToggle {
+            background-color: var(--bg-container);
+            color: var(--text-color);
+            border: 2px solid var(--heading-color);
+            border-radius: 12px;
+            padding: 8px 16px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.9em;
+            transition: all 0.3s ease;
+        }
+
+        #darkModeToggle:hover {
+            background-color: var(--heading-color);
+            color: var(--bg-container);
+        }
+
+        /* Form Styles */
+        form {
+            margin-bottom: 30px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            border: none;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        button {
+            background: linear-gradient(135deg, #1ABC9C 0%, #16A085 100%);
+            color: #000000;
+            cursor: pointer;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(26, 188, 156, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 188, 156, 0.6);
+        }
+
+        button:active {
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background-color: var(--bg-container);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 90vw;
+            width: 95%;
+            box-shadow: 0 10px 30px var(--shadow);
+            text-align: left;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: var(--bg-container);
+            border: 2px solid var(--heading-color);
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-color);
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .close-btn:hover {
+            background: var(--heading-color);
+            color: var(--bg-container);
+            transform: scale(1.1);
+        }
+
+        .modal-content #quizContent {
+            margin-bottom: 20px;
+        }
+
+        .modal-content #closeModalBtn {
+            background: linear-gradient(135deg, #1ABC9C 0%, #16A085 100%);
+            color: #000000;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(26, 188, 156, 0.4);
+            transition: all 0.3s ease;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .modal-content #closeModalBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(26, 188, 156, 0.6);
+        }
+
+        /* Quiz Content Styles */
+        .question-text {
+            margin-bottom: 20px;
+        }
+
+        .question-text h3, .options h4, .answer-detail h4 {
+            color: var(--heading-color);
+            margin-bottom: 10px;
+        }
+
+        .options .option {
+            background-color: var(--option-bg);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 5px var(--shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .options .option:hover {
+            background-color: var(--heading-color);
+            color: var(--bg-container);
+        }
+
+        .options .option:active {
+            transform: scale(0.98);
+        }
+
+        .options .option.selected {
+            background-color: #27AE60;
+            color: #FFFFFF;
+        }
+
+        .options .option.correct {
+            background-color: #27AE60 !important;
+            color: #FFFFFF !important;
+        }
+
+        .options .option.wrong {
+            background-color: #E74C3C !important;
+            color: #FFFFFF !important;
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            margin: 20px auto;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--heading-color);
+            border-top: 4px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes flow {
+            0%, 100% {
+                background-position: 0% 0%;
+            }
+            50% {
+                background-position: 100% 100%;
+            }
+        }
+
+        /* Error Message */
+        #errorMessage {
+            color: var(--error-color);
+            font-weight: 600;
+        }
+
+        /* Hidden Class */
+        .hidden {
+            display: none;
+        }
+    </style>
+
+    <script>
+        // JavaScript for functionality
+        document.getElementById('testType').addEventListener('change', function() {
+            const subcategoryDiv = document.getElementById('subcategoryDiv');
+            const subcategorySelect = document.getElementById('subcategory');
+            const subcategoryLabel = document.querySelector('#subcategoryDiv label');
+            subcategorySelect.innerHTML = '';
+
+            if (this.value === 'SAT') {
+                subcategoryDiv.classList.remove('hidden');
+                subcategorySelect.required = true;
+                subcategoryLabel.textContent = 'Choose the Section:';
+                ['Reading and Writing', 'Math'].forEach(section => {
+                    const option = document.createElement('option');
+                    option.value = section;
+                    option.textContent = section + (section === 'Reading and Writing' ? ' 📚✍️' : ' ➗');
+                    subcategorySelect.appendChild(option);
+                });
+            } else if (this.value === 'GED') {
+                subcategoryDiv.classList.remove('hidden');
+                subcategorySelect.required = true;
+                subcategoryLabel.textContent = 'Choose the Subject:';
+                ['English', 'Math', 'Science', 'Social Studies'].forEach(subject => {
+                    const option = document.createElement('option');
+                    option.value = subject;
+                    option.textContent = subject + getSubjectEmoji(subject);
+                    subcategorySelect.appendChild(option);
+                });
+            } else {
+                subcategoryDiv.classList.add('hidden');
+                subcategorySelect.required = false;
+                subcategorySelect.value = '';
+            }
+        });
+
+        function getSubjectEmoji(subject) {
+            const emojis = { 'English': ' 📚', 'Math': ' ➗', 'Science': ' 🧪', 'Social Studies': ' 🌍' };
+            return emojis[subject] || '';
+        }
+
+        document.getElementById('questionForm').addEventListener('submit', function(event) {
+            event.preventDefault(); // Prevent form submission
+
+            const testType = document.getElementById('testType').value;
+            const subcategory = document.getElementById('subcategory').value;
+
+            if (!testType) {
+                alert('Please select a test type!');
+                return;
+            }
+
+            if ((testType === 'SAT' || testType === 'GED') && !subcategory) {
+                alert('Please select a section/subject!');
+                return;
+            }
+
+            // Clear previous modal and error
+            document.getElementById('quizModal').classList.add('hidden');
+            document.getElementById('errorMessage').classList.add('hidden');
+
+            // Show loading modal
+            const loadingContent = '<div style="text-align: center;"><h4>Generating your quiz... 🤔</h4><div class="loading-spinner"></div></div>';
+            document.getElementById('quizContent').innerHTML = loadingContent;
+            document.getElementById('quizModal').classList.remove('hidden');
+
+            const requestBody = { testType: testType, seed: Math.floor(Math.random() * 10000000) };
+            if (testType === 'SAT' || testType === 'GED') {
+                requestBody.questionType = subcategory;
+            }
+
+            function makeRequest(retry = false) {
+                // Make API call with timeout
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 5000);
+                fetch('https://n8n.srv1044383.hstgr.cloud/webhook/2f667a4d-965c-416c-8688-663b535e919c/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                    signal: controller.signal,
+                })
+                .then(response => {
+                    clearTimeout(timeout);
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    data.output = data.output.replace(/\\\\/g, '\\');
+                    const output = data.output;
+                    const correctMatch = output.match(/\(\(\((A|B|C|D)\)\)\)/);
+                    const correct = correctMatch ? correctMatch[1] : 'Unknown';
+
+                    const parts = output.split('**Question:**');
+                    const passage = parts[0].replace('**Passage:**', '').trim();
+                    const rest = parts[1].trim();
+                    const questionMatch = rest.split(/\n\s*[A-D]\)/);
+                    const question = questionMatch[0].trim();
+                    const answers = rest.split('\n').filter(line => /^[A-D]\)/.test(line.trim()));
+
+                    // Generate quiz content
+                    const quizContent = `
+                        <div class="question-text">
+                            <h3>Passage:</h3>
+                            <p>${passage.replace(/\n/g, '<br>')}</p>
+                            <h3>Question:</h3>
+                            <p>${question}</p>
+                        </div>
+                        <div class="options">
+                            <h4>Options:</h4>
+                            ${answers.map(ans => `<div class="option">${ans}</div>`).join('')}
+                        </div>
+                        <div id="answerReveal" class="hidden">
+                            <h4>Correct Answer: ${correct}</h4>
+                        </div>
+                        <button id="revealAns">Reveal Answer</button>
+                    `;
+
+                    // Show quiz modal
+                    document.getElementById('quizContent').innerHTML = quizContent;
+
+                    // Add reveal handler
+                    document.getElementById('revealAns').addEventListener('click', function() {
+                        document.getElementById('answerReveal').classList.remove('hidden');
+                        this.remove();
+                    });
+
+                    // Render MathJax
+                    if (window.MathJax) {
+                        MathJax.typeset(['#quizContent']);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    if (error.name === 'AbortError' && !retry) {
+                        // Retry once on timeout
+                        makeRequest(true);
+                    } else {
+                        // On second timeout or other error, show error
+                        document.getElementById('quizModal').classList.add('hidden');
+                        document.getElementById('errorMessage').innerHTML = '🛠️ Oops! Brain malfunction detected. Try again later!';
+                        document.getElementById('errorMessage').classList.remove('hidden');
+                    }
+                });
+            }
+
+            makeRequest();
+        });
+
+        // Dark Mode Toggle Functionality removed
+
+        // Next Question Functionality
+        document.getElementById('nextQuestionBtn').addEventListener('click', function() {
+            const testType = document.getElementById('testType').value;
+            const subcategory = document.getElementById('subcategory').value;
+
+            document.getElementById('quizContent').innerHTML = '<div style="text-align: center;"><h4>Loading next question...</h4><div class="loading-spinner"></div></div>';
+
+            const requestBody = { testType: testType, seed: Math.floor(Math.random() * 10000000) };
+            if (testType === 'SAT' || testType === 'GED' || testType === 'GED') {
+                requestBody.questionType = subcategory;
+            }
+
+            fetch('https://n8n.srv1044383.hstgr.cloud/webhook/2f667a4d-965c-416c-8688-663b535e919c/chat', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(requestBody),
+            }).then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            }).then(data => {
+                const output = data.output.replace(/\\\\/g, '\\');
+                const correctMatch = output.match(/\(\(\((A|B|C|D)\)\)\)/);
+                const correct = correctMatch ? correctMatch[1] : 'Unknown';
+
+                const parts = output.split('**Question:**');
+                const passage = parts[0].replace('**Passage:**', '').trim();
+                const rest = parts[1].trim();
+                const questionMatch = rest.split(/\n\s*[A-D]\)/);
+                const question = questionMatch[0].trim();
+                const answers = rest.split('\n').filter(line => /^[A-D]\)/.test(line.trim()));
+
+                const quizContent = `
+                    <div class="question-text">
+                        <h3>Passage:</h3>
+                        <p>${passage.replace(/\n/g, '<br>')}</p>
+                        <h3>Question:</h3>
+                        <p>${question}</p>
+                    </div>
+                    <div class="options">
+                        <h4>Options:</h4>
+                        ${answers.map(ans => `<div class="option">${ans}</div>`).join('')}
+                    </div>
+                    <div id="answerReveal" class="hidden">
+                        <h4>Correct Answer: ${correct}</h4>
+                    </div>
+                    <button id="revealAns">Reveal Answer</button>
+                `;
+
+                document.getElementById('quizContent').innerHTML = quizContent;
+
+                // Add reveal handler
+                document.getElementById('revealAns').addEventListener('click', function() {
+                    document.getElementById('answerReveal').classList.remove('hidden');
+                    this.remove();
+                });
+
+                // Render MathJax
+                if (window.MathJax) {
+                    MathJax.typeset(['#quizContent']);
+                }
+            }).catch(error => {
+                console.error('Error:', error);
+                document.getElementById('quizContent').innerHTML = '<div style="text-align: center;"><h4>🛠️ Oops! Brain malfunction detected. Try again later!</h4></div>';
+            });
+        });
+
+        // Close Modal with ESC key
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.getElementById('quizModal').classList.add('hidden');
+            }
+        });
+
+        // Close Modal with close button
+        document.getElementById('closeBtn').addEventListener('click', function() {
+            document.getElementById('quizModal').classList.add('hidden');
+        });
+
+        // Close Modal Functionality (note: button id changed to nextQuestionBtn, but keep for compatibility)
+    </script>
+
+</body>
+</html>
